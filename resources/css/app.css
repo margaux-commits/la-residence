@@ -39,3 +39,8 @@ html, body {
 .controle-grille img { width: 100%; display: block; box-shadow: 0 1px 4px rgb(0 0 0 / 0.15); }
 .controle-grille figcaption { text-align: center; color: var(--discret); margin-top: 0.5rem; }
 .controle-manquant { aspect-ratio: 10.8 / 17.45; display: grid; place-items: center; border: 1px dashed var(--discret); color: var(--discret); }
+/* Couverture à hauteur égale : on voit les vraies proportions de la 4e, du dos et de la 1re. */
+.controle-couverture { display: flex; gap: 1rem; align-items: flex-end; }
+.controle-couverture figure { margin: 0; }
+.controle-couverture img, .controle-couverture .controle-manquant { height: 420px; width: auto; display: block; box-shadow: 0 1px 4px rgb(0 0 0 / 0.15); }
+.controle-couverture figcaption { text-align: center; color: var(--discret); margin-top: 0.5rem; }

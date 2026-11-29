@@ -8,7 +8,7 @@
         <p>Papier : <code>{{ $livre['papier'] }}</code>. Vérifie le haut de la p. 161 et le bas de la p. 171.</p>
 
         <h2>Couverture</h2>
-        <div class="controle-grille">
+        <div class="controle-couverture">
             @foreach (['quatrieme' => '4ᵉ', 'dos' => 'Dos', 'premiere' => '1ʳᵉ'] as $face => $nom)
                 <figure>
                     @if ($livre['couverture'][$face])
