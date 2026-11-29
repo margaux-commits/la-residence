@@ -41,7 +41,8 @@ return [
         // Fichiers dans le dossier des originaux (LIVRE_SOURCES).
         'premiere' => '1er-couv.jpeg',
         'quatrieme' => '4e-couv.jpeg',
-        'dos' => 'dos-couv.jpeg',
+        // Dos : image verticale, haut de l'image = haut du livre (texte lu de bas en haut).
+        'dos' => 'dos.jpg',
     ],
 
     /*
