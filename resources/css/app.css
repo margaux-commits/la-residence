@@ -20,15 +20,32 @@ html, body {
 .scene {
     position: fixed;
     inset: 0;
-    display: grid;
-    place-items: center;
+    opacity: 0;
+    transition: opacity 0.6s ease;
 }
 
-.titre {
-    font-weight: 400;
-    font-size: 1.25rem;
-    letter-spacing: 0.08em;
-    color: var(--discret);
+.scene.pret { opacity: 1; }
+
+.scene canvas {
+    display: block;
+    cursor: grab;
+    touch-action: none;
+}
+
+.scene canvas.tenu { cursor: grabbing; }
+
+@media (prefers-reduced-motion: reduce) {
+    .scene { transition: none; }
+}
+
+/* Texte lu par les lecteurs d'écran mais invisible à l'écran. */
+.visuellement-cache {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 /* Page de contrôle des images (temporaire). */

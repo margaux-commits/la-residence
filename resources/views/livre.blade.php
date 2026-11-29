@@ -1,8 +1,8 @@
 @extends('layouts.site')
 
 @section('contenu')
-    <main class="scene" aria-label="{{ $livre['titre'] }}, livre en 3D">
-        <h1 class="titre">{{ $livre['titre'] }}</h1>
+    <main class="scene" data-livre aria-label="{{ $livre['titre'] }}, livre en 3D. Glisser pour le tourner.">
+        <h1 class="visuellement-cache">{{ $livre['titre'] }}</h1>
     </main>
 
     {{-- Les réglages de config/livre.php, lus par le JavaScript. --}}
