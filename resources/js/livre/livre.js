@@ -23,12 +23,12 @@ const COULEUR_FOND_DU_PLI = '#7d746a'; // l'intérieur du dos, vu au fond du pli
 
 // Les trois finitions possibles de la couverture.
 const FINITIONS = {
-    mat: { roughness: 0.72, clearcoat: 0 },
-    brillant: { roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.08 },
-    toile: { roughness: 0.92, clearcoat: 0, relief: true },
+    mat: { roughness: 0.72, clearcoat: 0, reflets: 1 },
+    brillant: { roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.05, reflets: 4 },
+    toile: { roughness: 0.92, clearcoat: 0, reflets: 0.8, relief: true },
 };
 
-export function creerLivre(config, rendu) {
+export function creerLivre(config, rendu, environnement = null) {
     const largeur = config.format_cm.largeur;
     const hauteur = config.format_cm.hauteur;
     const epaisseur = config.epaisseur_cm;
@@ -78,6 +78,9 @@ export function creerLivre(config, rendu) {
             roughness: finition.roughness,
             clearcoat: finition.clearcoat,
             clearcoatRoughness: finition.clearcoatRoughness ?? 0,
+            // Reflets de la pièce autour du livre : forts sur une couverture brillante.
+            envMap: environnement,
+            envMapIntensity: finition.reflets * 0.35,
             bumpMap: relief,
             bumpScale: relief ? 0.6 : 0,
         });

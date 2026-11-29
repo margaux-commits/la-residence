@@ -19,7 +19,7 @@ const conteneur = document.querySelector('[data-livre]');
 
 if (config && conteneur) {
     const { rendu, scene, camera, cadrer } = creerScene(conteneur);
-    const livre = creerLivre(config, rendu);
+    const livre = creerLivre(config, rendu, scene.environment);
     scene.add(livre.groupe);
 
     // La caméra s'approche à mesure que le livre s'ouvre.

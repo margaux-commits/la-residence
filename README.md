@@ -1,58 +1,97 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# La Résidence - La fiancée · le livre en 3D
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Prototype du site du livre : un livre poche en 3D qu'on tourne à la souris,
+qu'on ouvre et qu'on feuillette (extrait 1, p. 161 à 171).
 
-## About Laravel
+Laravel (Blade + Vite) et Three.js, sans React.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Lancer le site en local
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+1. Ouvrir **Herd**. Le site est servi sur http://la-residence.test
+2. Herd lance d'habitude Vite tout seul. Si la page reste vide ou sans mise en forme,
+   dans un terminal :
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+   ```bash
+   cd ~/Herd/la-residence
+   npm run dev
+   ```
 
-## Learning Laravel
+   Laisser ce terminal ouvert ; `Ctrl + C` pour l'arrêter.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Régler le livre : `config/livre.php`
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+C'est le seul fichier à modifier pour changer le livre. Après une modification, recharger la page.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+| Réglage | Exemple | Effet |
+|---|---|---|
+| `format_cm` | `10.8` × `17.45` | Largeur et hauteur du livre |
+| `epaisseur_cm` | `2.4` | Épaisseur du dos |
+| `pages` | `376` | Nombre de pages (répartit l'épaisseur gauche / droite) |
+| `couverture.finition` | `'mat'`, `'brillant'`, `'toile'` | Rendu de la couverture |
+| `papier.teinte` | `'creme'`, `'blanc'` | Couleur de toutes les pages |
+| `papier.teintes` | `'#F3EBDA'` | Les couleurs exactes du papier |
+| `extraits` | p. 161 à 171 | Pages feuilletables et leurs masques |
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+**Attention** : si tu changes la teinte du papier ou un masque, relance aussi :
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan livre:images
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Les pages sont recalculées avec la nouvelle teinte. Tant que ce n'est pas fait, `php artisan test` échoue (c'est voulu).
 
-## Contributing
+## Les images du livre
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- Les originaux restent **hors du projet**, dans le dossier indiqué par `LIVRE_SOURCES`
+  dans le fichier `.env` (jamais commité).
+- `php artisan livre:images` lit les originaux, pose les pages sur la teinte du papier,
+  peint les masques dans le fichier lui-même, et écrit **uniquement des WebP** dans `public/livre/`.
+- Elle refuse les PDF, le manuscrit et `_archive/`.
 
-## Code of Conduct
+## Vérifier avant chaque commit
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+php artisan test
+```
 
-## Security Vulnerabilities
+Les tests échouent si :
+- un PNG se trouve dans le projet ;
+- `public/livre/` contient autre chose que du WebP ;
+- un fichier original du livre a été copié dans le projet, même renommé ;
+- les zones masquées des p. 161 et 171 ne sont pas de la teinte du papier.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Où est quoi
 
-## License
+| Fichier | Rôle |
+|---|---|
+| `config/livre.php` | Tous les réglages du livre |
+| `app/Console/Commands/PreparerImages.php` | La commande `livre:images` |
+| `app/Support/Livre.php` | Transforme la config en données pour le JavaScript |
+| `resources/views/livre.blade.php` | La page |
+| `resources/js/app.js` | Chef d'orchestre : ouvrir, fermer, feuilleter ; durées |
+| `resources/js/livre/scene.js` | Lumière, caméra, cadrage |
+| `resources/js/livre/livre.js` | Construction du livre, ouverture, souplesse, V |
+| `resources/js/livre/pile.js` | Une pile de pages, creux et ombre du pli |
+| `resources/js/livre/feuille.js` | La feuille qui tourne (courbure, poids) |
+| `resources/js/livre/matiere-papier.js` | Papier : grain, transparence du verso |
+| `resources/js/livre/controles.js` | Souris : tourner le livre, clics |
+| `resources/js/livre/mouvement.js` | « Réduire les animations », animations, fondus |
+| `resources/js/livre/textures.js` | Tranche, grain et toile dessinés en code |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Les petits réglages de sensation sont en haut de chaque fichier JavaScript, en majuscules
+(par exemple `DUREE_PAGE`, `SOUPLESSE`, `RETARD`, `TRANSPARENCE`), avec une phrase d'explication.
+
+## Prêt pour la suite (pas encore fait)
+
+- **Clavier et tactile** : les gestes passent par des actions nommées dans `app.js`
+  (`ouvrir`, `fermer`, `pageSuivante`, `pagePrecedente`) ; il suffira d'y brancher les touches.
+- **Fausses pages** : une page vient de `texturePage()` dans `livre.js` ; une page générée
+  en code pourra y être renvoyée à la place d'une image.
+- **Autres extraits** : ajouter une entrée dans `extraits` de `config/livre.php`.
+- Mode lecture à plat, repli sans WebGL : à faire.
+
+## Accessibilité
+
+- « Réduire les animations » (réglage du système) : pas d'élan sur la rotation,
+  ouverture et pages en fondu.
+- La page n'est pas indexée (`noindex`, `robots.txt`).
