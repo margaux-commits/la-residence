@@ -13,7 +13,7 @@ const ELAN_MAX = 3; // élan maximal après avoir lâché (radians par seconde)
 // Pose de départ : de trois quarts, on voit la 1re de couverture et le dos.
 export const POSE_DEPART = { x: 0.12, y: 0.45 };
 // Pose du livre ouvert : de face, légèrement penché vers l'arrière, comme posé devant soi.
-export const POSE_OUVERT = { x: -0.32, y: 0 };
+export const POSE_OUVERT = { x: -0.42, y: 0 };
 
 const SEUIL_CLIC = 5; // en pixels : en dessous, c'est un clic ; au-dessus, on tourne le livre
 

@@ -23,7 +23,7 @@ export function creerScene(conteneur) {
     camera.position.set(0, 0, 58);
 
     // Lumière principale : douce, en haut à gauche, avec des ombres floues.
-    const principale = new THREE.DirectionalLight(0xfff6ea, 2.2);
+    const principale = new THREE.DirectionalLight(0xfff6ea, 2.6);
     principale.position.set(-18, 26, 30);
     principale.castShadow = true;
     principale.shadow.mapSize.set(2048, 2048);
@@ -33,7 +33,7 @@ export function creerScene(conteneur) {
     scene.add(principale);
 
     // Lumière d'ambiance : éclaire les faces à l'ombre sans les aplatir.
-    scene.add(new THREE.HemisphereLight(0xfffaf2, 0xd9d2c8, 0.9));
+    scene.add(new THREE.HemisphereLight(0xfffaf2, 0xd9d2c8, 0.6));
 
     // Cadrage : la caméra recule ou avance pour que l'objet (largeur × hauteur, en cm)
     // occupe une part de l'écran (remplissage, entre 0 et 1).

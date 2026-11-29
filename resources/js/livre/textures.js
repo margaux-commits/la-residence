@@ -58,3 +58,26 @@ export function textureToile() {
 
     return texture;
 }
+
+// Grain du papier : un bruit très fin, utilisé comme relief sur les pages.
+export function textureGrain() {
+    const taille = 512;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = taille;
+    const ctx = canvas.getContext('2d');
+    const pixels = ctx.createImageData(taille, taille);
+
+    for (let i = 0; i < taille * taille; i++) {
+        // Bruit fin + quelques fibres plus marquées.
+        const fibre = Math.random() < 0.015 ? -40 : 0;
+        const v = 128 + (Math.random() - 0.5) * 50 + fibre;
+        pixels.data.set([v, v, v, 255], i * 4);
+    }
+    ctx.putImageData(pixels, 0, 0);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(3, 5);
+
+    return texture;
+}

@@ -7,19 +7,22 @@ import { LIGNES_TRANCHE } from './textures.js';
 // la pile va de z = 0 (contre la couverture) à z = épaisseur (la page visible).
 // Quand le livre est ouvert, la page du dessus se creuse vers la reliure :
 // c'est le « creux », de 0 (livre fermé, tout plat) à quelques millimètres.
+//
+// `deformer(x, z)` (facultatif) plie toute la pile : il reçoit un point du repère
+// local et renvoie sa nouvelle position [x, z]. Sert à la souplesse à l'ouverture.
 
 const COLONNES = 40; // découpage de la page dans sa largeur (pour la courbe)
 const OMBRE_RELIURE = 0.5; // force de l'ombre dans le pli (0 = aucune, 1 = noir)
-const LARGEUR_OMBRE = 14; // plus c'est grand, plus l'ombre reste serrée contre le pli
+const LARGEUR_OMBRE = 9; // plus c'est grand, plus l'ombre reste serrée contre le pli
 
-export function creerPile({ largeur, hauteur, epaisseur, papier, tranche, feuillesParCm, retournee = false }) {
+export function creerPile({ largeur, hauteur, epaisseur, papier, tranche, grain, feuillesParCm, retournee = false, deformer = null }) {
     const groupe = new THREE.Group();
     // La texture de tranche contient LIGNES_TRANCHE feuilles et se répète.
     const lignesParCm = feuillesParCm / LIGNES_TRANCHE;
     let creux = 0;
 
     // Hauteur de la page du dessus à la position s (0 = dos, 1 = tranche).
-    const profil = (s) => epaisseur - creux * Math.pow(1 - s, 4);
+    const profil = (s) => epaisseur - creux * Math.pow(1 - s, 3);
 
     // --- La page du dessus -------------------------------------------------
     const nbSommets = (COLONNES + 1) * 2;
@@ -51,7 +54,13 @@ export function creerPile({ largeur, hauteur, epaisseur, papier, tranche, feuill
     dessusGeo.setAttribute('color', new THREE.BufferAttribute(couleurs, 3));
     dessusGeo.setIndex(indices);
 
-    const matierePage = new THREE.MeshStandardMaterial({ color: papier, roughness: 0.92, vertexColors: true });
+    const matierePage = new THREE.MeshStandardMaterial({
+        color: papier,
+        roughness: 0.92,
+        vertexColors: true,
+        bumpMap: grain,
+        bumpScale: 0.25,
+    });
     const dessus = new THREE.Mesh(dessusGeo, matierePage);
     dessus.receiveShadow = true;
     groupe.add(dessus);
@@ -90,30 +99,43 @@ export function creerPile({ largeur, hauteur, epaisseur, papier, tranche, feuill
     devant.castShadow = true;
     groupe.add(devant);
 
-    // Recalcule la forme selon le creux actuel.
+    // Recalcule la forme selon le creux et la déformation actuels.
+    const plier = (x, z) => (deformer ? deformer(x, z) : [x, z]);
+
     function mettreEnForme() {
         for (let i = 0; i <= COLONNES; i++) {
             const s = i / COLONNES;
             const x = s * largeur;
             const z = profil(s);
+            const [xHaut, zHaut] = plier(x, z);
+            const [xBas, zBas] = plier(x, 0);
             for (let j = 0; j < 2; j++) {
-                positions.set([x, (j - 0.5) * hauteur, z], (i * 2 + j) * 3);
+                positions.set([xHaut, (j - 0.5) * hauteur, zHaut], (i * 2 + j) * 3);
             }
             for (const bord of [tete, pied]) {
                 const pos = bord.geometry.attributes.position;
                 const uv = bord.geometry.attributes.uv;
-                pos.setXYZ(i * 2, x, bord.userData.y, 0);
-                pos.setXYZ(i * 2 + 1, x, bord.userData.y, z);
+                pos.setXYZ(i * 2, xBas, bord.userData.y, zBas);
+                pos.setXYZ(i * 2 + 1, xHaut, bord.userData.y, zHaut);
                 uv.setXY(i * 2, s, 0);
                 uv.setXY(i * 2 + 1, s, z * lignesParCm);
             }
         }
-        dessusGeo.attributes.position.needsUpdate = true;
-        dessusGeo.computeVertexNormals();
-        for (const bord of [tete, pied]) {
-            bord.geometry.attributes.position.needsUpdate = true;
-            bord.geometry.attributes.uv.needsUpdate = true;
-            bord.geometry.computeVertexNormals();
+
+        // La tranche suit le bord de la pile.
+        const posDevant = devantGeo.attributes.position;
+        const [xA, zA] = plier(largeur, 0);
+        const [xB, zB] = plier(largeur, epaisseur);
+        posDevant.setXYZ(0, xA, -hauteur / 2, zA);
+        posDevant.setXYZ(1, xA, hauteur / 2, zA);
+        posDevant.setXYZ(2, xB, -hauteur / 2, zB);
+        posDevant.setXYZ(3, xB, hauteur / 2, zB);
+
+        for (const geo of [dessusGeo, tete.geometry, pied.geometry, devantGeo]) {
+            geo.attributes.position.needsUpdate = true;
+            if (geo.attributes.uv) geo.attributes.uv.needsUpdate = true;
+            geo.computeVertexNormals();
+            geo.computeBoundingSphere();
         }
     }
     mettreEnForme();
@@ -129,6 +151,9 @@ export function creerPile({ largeur, hauteur, epaisseur, papier, tranche, feuill
             creux = nouveau;
             mettreEnForme();
         },
+
+        // À appeler quand la déformation change.
+        actualiser: mettreEnForme,
 
         // Image de la page visible ; null = page neutre (papier sans texte).
         definirPage(texture) {

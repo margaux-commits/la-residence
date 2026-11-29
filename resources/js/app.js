@@ -20,9 +20,9 @@ if (config && conteneur) {
     // La caméra s'approche à mesure que le livre s'ouvre.
     const { largeur, hauteur } = livre.dimensions;
     let ouverture = 0;
-    function ouvrirA(progres) {
+    function ouvrirA(progres, sens = 1) {
         ouverture = progres;
-        livre.definirOuverture(progres);
+        livre.definirOuverture(progres, sens);
         cadrer((distance) => {
             const ferme = distance(largeur * 1.15, hauteur, REMPLISSAGE_FERME);
             const ouvert = distance(largeur * 2, hauteur, REMPLISSAGE_OUVERT);
@@ -64,7 +64,7 @@ if (config && conteneur) {
             });
         } else {
             controles.allerA(pose);
-            await animateur.lancer(DUREE_OUVERTURE, (p) => ouvrirA(vers === 1 ? p : 1 - p));
+            await animateur.lancer(DUREE_OUVERTURE, (p) => (vers === 1 ? ouvrirA(p, 1) : ouvrirA(1 - p, -1)));
         }
 
         etat = vers === 1 ? 'ouvert' : 'ferme';
