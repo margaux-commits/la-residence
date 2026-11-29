@@ -1,0 +1,41 @@
+/* Couleurs et typo du site (fond neutre du prototype). */
+:root {
+    --fond: #e9e6e1;
+    --encre: #2b2826;
+    --discret: #77716b;
+    --serif: 'EB Garamond', Garamond, Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--fond);
+    color: var(--encre);
+    font-family: var(--serif);
+}
+
+/* Zone du livre 3D : tout l'écran. */
+.scene {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+}
+
+.titre {
+    font-weight: 400;
+    font-size: 1.25rem;
+    letter-spacing: 0.08em;
+    color: var(--discret);
+}
+
+/* Page de contrôle des images (temporaire). */
+.controle { padding: 2rem; max-width: 1200px; margin: 0 auto; }
+.controle h2 { font-weight: 400; margin-top: 2.5rem; }
+.controle-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1.5rem; }
+.controle-grille figure { margin: 0; }
+.controle-grille img { width: 100%; display: block; box-shadow: 0 1px 4px rgb(0 0 0 / 0.15); }
+.controle-grille figcaption { text-align: center; color: var(--discret); margin-top: 0.5rem; }
+.controle-manquant { aspect-ratio: 10.8 / 17.45; display: grid; place-items: center; border: 1px dashed var(--discret); color: var(--discret); }
