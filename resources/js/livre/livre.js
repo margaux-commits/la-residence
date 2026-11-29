@@ -1,12 +1,22 @@
 import * as THREE from 'three';
-import { texturePapierTranche, textureToile } from './textures.js';
+import { textureTranche, textureToile } from './textures.js';
+import { creerPile } from './pile.js';
 
-// Construit le livre fermé à partir de config/livre.php.
-// Unité : 1 = 1 cm. Le dos est à gauche (x = 0), la tranche à droite (x = largeur).
+// Construit le livre à partir de config/livre.php.
+// Unité : 1 = 1 cm. Livre fermé : le dos est à gauche (x = 0), la tranche à droite,
+// la 1re de couverture face à nous (z positif).
+//
+// Le livre est fait de deux moitiés :
+// - à droite : 4e de couverture + pages de la page d'ouverture jusqu'à la fin ;
+// - à gauche : 1re de couverture + pages du début, qui pivotent autour du dos
+//   pour ouvrir le livre.
 
 const EPAISSEUR_COUVERTURE = 0.03; // carton souple d'un poche, ≈ 0,3 mm
+const RETRAIT_PAGES = 0.04; // les pages sont un tout petit peu en retrait de la couverture
+const CREUX_OUVERT = 0.35; // profondeur de la courbe des pages vers la reliure, livre ouvert (cm)
 const COULEUR_BORD_COUVERTURE = '#1b1511';
 const COULEUR_INTERIEUR_COUVERTURE = '#f4f1ea';
+const COULEUR_FOND_DU_PLI = '#7d746a'; // l'intérieur du dos, vu au fond du pli quand le livre est ouvert
 
 // Les trois finitions possibles de la couverture.
 const FINITIONS = {
@@ -20,8 +30,16 @@ export function creerLivre(config, rendu) {
     const hauteur = config.format_cm.hauteur;
     const epaisseur = config.epaisseur_cm;
     const c = EPAISSEUR_COUVERTURE;
-    const feuilles = Math.round(config.pages / 2);
 
+    // Répartition des feuilles de part et d'autre de la page d'ouverture.
+    const epaisseurPages = epaisseur - c * 2;
+    const feuilles = config.pages / 2;
+    const feuillesParCm = feuilles / epaisseurPages;
+    const epaisseurGauche = epaisseurPages * (config.page_ouverture / 2) / feuilles;
+    const epaisseurDroite = epaisseurPages - epaisseurGauche;
+    const zOuverture = -epaisseur / 2 + c + epaisseurDroite; // le plan où le livre s'ouvre
+
+    // --- Images ------------------------------------------------------------
     const chargeur = new THREE.TextureLoader();
     const anisotropie = rendu.capabilities.getMaxAnisotropy();
     const chargements = [];
@@ -37,6 +55,16 @@ export function creerLivre(config, rendu) {
         return texture;
     }
 
+    // Pages de l'extrait : chargées une fois, gardées en mémoire.
+    const imagesPages = Object.assign({}, ...config.extraits.map((e) => e.images));
+    const texturesPages = {};
+    function texturePage(numero) {
+        if (!imagesPages[numero]) return null; // page neutre
+        texturesPages[numero] ??= image(imagesPages[numero]);
+        return texturesPages[numero];
+    }
+
+    // --- Matières ----------------------------------------------------------
     const finition = FINITIONS[config.finition] ?? FINITIONS.mat;
     const relief = finition.relief ? textureToile() : null;
 
@@ -54,15 +82,22 @@ export function creerLivre(config, rendu) {
 
     const bord = new THREE.MeshStandardMaterial({ color: COULEUR_BORD_COUVERTURE, roughness: 0.8 });
     const interieur = new THREE.MeshStandardMaterial({ color: COULEUR_INTERIEUR_COUVERTURE, roughness: 0.9 });
-    const papier = new THREE.MeshStandardMaterial({ color: config.papier, roughness: 0.95 });
-    const trancheVerticale = new THREE.MeshStandardMaterial({
-        map: texturePapierTranche(config.papier, feuilles, 'vertical'),
+    const fondDuPli = new THREE.MeshStandardMaterial({ color: COULEUR_FOND_DU_PLI, roughness: 1 });
+    const tranche = new THREE.MeshStandardMaterial({
+        map: textureTranche(config.papier),
         roughness: 0.95,
+        side: THREE.DoubleSide,
     });
-    const trancheHorizontale = new THREE.MeshStandardMaterial({
-        map: texturePapierTranche(config.papier, feuilles, 'horizontal'),
-        roughness: 0.95,
-    });
+
+    // Le dos est coupé en deux au plan d'ouverture : chaque moitié garde sa part d'image.
+    const imageDos = image(config.couverture.dos);
+    function partDuDos(debut, fin) {
+        if (!imageDos) return matiereCouverture(null, COULEUR_BORD_COUVERTURE);
+        const texture = imageDos.clone();
+        texture.offset.x = debut;
+        texture.repeat.x = fin - debut;
+        return matiereCouverture(texture);
+    }
 
     // L'ordre des faces d'une boîte : droite, gauche, haut, bas, avant, arrière.
     function boite(l, h, p, matieres) {
@@ -72,46 +107,99 @@ export function creerLivre(config, rendu) {
         return maillage;
     }
 
+    function pile(epaisseurPile, retournee) {
+        return creerPile({
+            largeur: largeur - RETRAIT_PAGES,
+            hauteur: hauteur - RETRAIT_PAGES * 2,
+            epaisseur: epaisseurPile,
+            papier: config.papier,
+            tranche,
+            feuillesParCm,
+            retournee,
+        });
+    }
+
+    // --- Assemblage --------------------------------------------------------
     const livre = new THREE.Group();
     const corps = new THREE.Group(); // décalé pour que le livre tourne autour de son centre
-    corps.position.x = -largeur / 2;
     livre.add(corps);
 
-    // Bloc de pages, un tout petit peu en retrait de la couverture.
-    const retrait = 0.04;
-    const bloc = boite(largeur - retrait, hauteur - retrait * 2, epaisseur - c * 2, [
-        trancheVerticale, papier, trancheHorizontale, trancheHorizontale, papier, papier,
-    ]);
-    bloc.position.x = (largeur - retrait) / 2;
-    corps.add(bloc);
-
-    // 1re de couverture, dans un pivot placé au dos (pour l'ouverture à l'étape 3).
-    const pivotPremiere = new THREE.Group();
-    pivotPremiere.position.set(0, 0, epaisseur / 2 - c / 2);
-    const premiere = boite(largeur, hauteur, c, [
-        bord, bord, bord, bord, matiereCouverture(image(config.couverture.premiere)), interieur,
-    ]);
-    premiere.position.x = largeur / 2;
-    pivotPremiere.add(premiere);
-    corps.add(pivotPremiere);
-
-    // 4e de couverture.
+    // Moitié droite : 4e de couverture, pages de droite, bas du dos.
     const quatrieme = boite(largeur, hauteur, c, [
         bord, bord, bord, bord, interieur, matiereCouverture(image(config.couverture.quatrieme)),
     ]);
     quatrieme.position.set(largeur / 2, 0, -epaisseur / 2 + c / 2);
-    corps.add(quatrieme);
 
-    // Dos : son image se lit de bas en haut, 1re de couverture à droite.
-    const dos = boite(c, hauteur, epaisseur, [
-        bord, matiereCouverture(image(config.couverture.dos), COULEUR_BORD_COUVERTURE), bord, bord, bord, bord,
+    const pileDroite = pile(epaisseurDroite, false);
+    pileDroite.groupe.position.z = -epaisseur / 2 + c;
+
+    const partDroite = (epaisseurDroite + c) / epaisseur;
+    // Faces du dos : l'extérieur porte l'image, l'intérieur (côté pages) se fond dans l'ombre du pli.
+    const dosBas = boite(c, hauteur, epaisseurDroite + c, [
+        fondDuPli, partDuDos(0, partDroite), bord, bord, fondDuPli, fondDuPli,
     ]);
-    dos.position.x = -c / 2;
-    corps.add(dos);
+    dosBas.position.set(-c / 2, 0, -epaisseur / 2 + (epaisseurDroite + c) / 2);
+
+    corps.add(quatrieme, pileDroite.groupe, dosBas);
+
+    // Moitié gauche, dans un pivot placé au dos, au plan d'ouverture.
+    const pivot = new THREE.Group();
+    pivot.position.z = zOuverture;
+
+    const pileGauche = pile(epaisseurGauche, true);
+    pileGauche.groupe.rotation.x = Math.PI; // sa page visible regarde vers la moitié droite
+    pileGauche.groupe.position.z = epaisseurGauche;
+
+    const premiere = boite(largeur, hauteur, c, [
+        bord, bord, bord, bord, matiereCouverture(image(config.couverture.premiere)), interieur,
+    ]);
+    premiere.position.set(largeur / 2, 0, epaisseurGauche + c / 2);
+
+    const dosHaut = boite(c, hauteur, epaisseurGauche + c, [
+        fondDuPli, partDuDos(partDroite, 1), bord, bord, fondDuPli, fondDuPli,
+    ]);
+    dosHaut.position.set(-c / 2, 0, (epaisseurGauche + c) / 2);
+
+    pivot.add(pileGauche.groupe, premiere, dosHaut);
+    corps.add(pivot);
+
+    // --- Ouverture ---------------------------------------------------------
+    // 0 = fermé, 1 = ouvert à plat. Toutes les positions intermédiaires sont possibles.
+    function definirOuverture(progres) {
+        pivot.rotation.y = -Math.PI * progres;
+        // Fermé, le livre tourne autour de son centre ; ouvert, autour du dos.
+        corps.position.x = -largeur / 2 * (1 - progres);
+        // Les pages se creusent vers la reliure à mesure que le livre s'ouvre.
+        const creux = CREUX_OUVERT * Math.sin(Math.min(1, progres) * Math.PI / 2);
+        pileDroite.definirCreux(creux);
+        pileGauche.definirCreux(creux);
+        // Le dos s'abaisse d'autant, pour ne pas dépasser des pages au fond du pli.
+        abaisser(dosBas, epaisseurDroite + c, creux, -epaisseur / 2, +1);
+        abaisser(dosHaut, epaisseurGauche + c, creux, 0, -1);
+    }
+
+    // Raccourcit une moitié du dos de `creux` du côté des pages.
+    // `base` = le bord qui ne bouge pas (contre la couverture), `sens` = vers où sont les pages.
+    function abaisser(partie, hauteurPartie, creux, base, sens) {
+        const reste = hauteurPartie - creux;
+        partie.scale.z = reste / hauteurPartie;
+        partie.position.z = sens > 0 ? base + reste / 2 : epaisseurGauche + c - reste / 2;
+    }
+    definirOuverture(0);
+
+    // Affiche une double page (gauche paire, droite impaire).
+    function afficherDoublePage(gauche) {
+        pileGauche.definirPage(texturePage(gauche));
+        pileDroite.definirPage(texturePage(gauche + 1));
+    }
+    afficherDoublePage(config.page_ouverture);
 
     return {
         groupe: livre,
-        parties: { corps, bloc, pivotPremiere, premiere, quatrieme, dos },
+        dimensions: { largeur, hauteur, epaisseur },
         pret: Promise.all(chargements),
+        definirOuverture,
+        afficherDoublePage,
+        texturePage,
     };
 }

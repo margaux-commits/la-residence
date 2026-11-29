@@ -4,36 +4,34 @@ import * as THREE from 'three';
 // Aucune image à fournir, et elles suivent la teinte du papier de la config.
 
 // Tranche des pages : une fine ligne par feuille, légèrement irrégulière.
-// sens = 'vertical' (lignes verticales) ou 'horizontal'.
-export function texturePapierTranche(couleurPapier, feuilles, sens) {
-    const taille = 1024;
+// Les lignes sont horizontales ; la texture contient LIGNES_TRANCHE feuilles
+// et se répète sur toute l'épaisseur du livre.
+export const LIGNES_TRANCHE = 64;
+
+export function textureTranche(couleurPapier) {
+    const pas = 8;
     const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = taille;
+    canvas.width = 8;
+    canvas.height = LIGNES_TRANCHE * pas;
     const ctx = canvas.getContext('2d');
 
     const base = new THREE.Color(couleurPapier).multiplyScalar(0.94);
-    const pas = taille / feuilles;
 
-    for (let i = 0; i < feuilles; i++) {
+    for (let i = 0; i < LIGNES_TRANCHE; i++) {
         // Chaque feuille un peu plus claire ou plus sombre que sa voisine.
-        const variation = 0.9 + Math.random() * 0.12;
-        const couleur = base.clone().multiplyScalar(variation);
+        const couleur = base.clone().multiplyScalar(0.9 + Math.random() * 0.12);
         ctx.fillStyle = couleur.getStyle();
-        ctx.fillRect(i * pas, 0, Math.ceil(pas), taille);
+        ctx.fillRect(0, i * pas, canvas.width, pas);
 
         // Le léger creux entre deux feuilles.
-        ctx.fillStyle = 'rgba(60, 45, 30, 0.10)';
-        ctx.fillRect(i * pas, 0, Math.max(1, pas * 0.18), taille);
+        ctx.fillStyle = 'rgba(60, 45, 30, 0.12)';
+        ctx.fillRect(0, i * pas, canvas.width, 1);
     }
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = 8;
-
-    if (sens === 'horizontal') {
-        texture.center.set(0.5, 0.5);
-        texture.rotation = Math.PI / 2;
-    }
 
     return texture;
 }

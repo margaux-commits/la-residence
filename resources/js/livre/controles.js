@@ -12,24 +12,40 @@ const ELAN_MAX = 3; // élan maximal après avoir lâché (radians par seconde)
 
 // Pose de départ : de trois quarts, on voit la 1re de couverture et le dos.
 export const POSE_DEPART = { x: 0.12, y: 0.45 };
+// Pose du livre ouvert : de face, légèrement penché vers l'arrière, comme posé devant soi.
+export const POSE_OUVERT = { x: -0.32, y: 0 };
 
-export function creerControles(element, livre) {
+const SEUIL_CLIC = 5; // en pixels : en dessous, c'est un clic ; au-dessus, on tourne le livre
+
+export function creerControles(element, livre, { surClic } = {}) {
     const cible = { ...POSE_DEPART };
     const actuelle = { ...POSE_DEPART };
     const elan = { x: 0, y: 0 };
     let tenu = false;
     let dernier = null;
+    let depart = null;
 
     const actions = {
         tourner(dx, dy) {
             cible.y += dx;
             cible.x = Math.max(-INCLINAISON_MAX, Math.min(INCLINAISON_MAX, cible.x + dy));
         },
+
+        // Amène le livre vers une pose ; `immediat` = sans transition.
+        allerA(pose, immediat = false) {
+            elan.x = elan.y = 0;
+            // On repart du tour le plus proche, pour ne pas faire tourner le livre plusieurs fois.
+            const tours = Math.round((actuelle.y - pose.y) / (Math.PI * 2));
+            cible.x = pose.x;
+            cible.y = pose.y + tours * Math.PI * 2;
+            if (immediat) Object.assign(actuelle, cible);
+        },
     };
 
     element.addEventListener('pointerdown', (e) => {
         tenu = true;
         dernier = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+        depart = { x: e.clientX, y: e.clientY };
         elan.x = elan.y = 0;
         element.setPointerCapture(e.pointerId);
         element.classList.add('tenu');
@@ -53,6 +69,9 @@ export function creerControles(element, livre) {
         element.classList.remove('tenu');
         // Si la souris était immobile avant de lâcher, pas d'élan.
         if (e.timeStamp - dernier.t > 80 || reduireAnimations()) elan.x = elan.y = 0;
+        // Presque pas bougé : c'est un clic.
+        const distance = Math.hypot(e.clientX - depart.x, e.clientY - depart.y);
+        if (e.type === 'pointerup' && distance < SEUIL_CLIC) surClic?.(e);
     }
     element.addEventListener('pointerup', lacher);
     element.addEventListener('pointercancel', lacher);
@@ -82,5 +101,5 @@ export function creerControles(element, livre) {
         return tenu || reste > 0.0005 || elan.x !== 0 || elan.y !== 0;
     }
 
-    return { actions, mettreAJour };
+    return { actions, allerA: actions.allerA, mettreAJour };
 }

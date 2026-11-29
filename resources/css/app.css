@@ -48,16 +48,38 @@ html, body {
     white-space: nowrap;
 }
 
-/* Page de contrôle des images (temporaire). */
-.controle { padding: 2rem; max-width: 1200px; margin: 0 auto; }
-.controle h2 { font-weight: 400; margin-top: 2.5rem; }
-.controle-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1.5rem; }
-.controle-grille figure { margin: 0; }
-.controle-grille img { width: 100%; display: block; box-shadow: 0 1px 4px rgb(0 0 0 / 0.15); }
-.controle-grille figcaption { text-align: center; color: var(--discret); margin-top: 0.5rem; }
-.controle-manquant { aspect-ratio: 10.8 / 17.45; display: grid; place-items: center; border: 1px dashed var(--discret); color: var(--discret); }
-/* Couverture à hauteur égale : on voit les vraies proportions de la 4e, du dos et de la 1re. */
-.controle-couverture { display: flex; gap: 1rem; align-items: flex-end; }
-.controle-couverture figure { margin: 0; }
-.controle-couverture img, .controle-couverture .controle-manquant { height: 420px; width: auto; display: block; box-shadow: 0 1px 4px rgb(0 0 0 / 0.15); }
-.controle-couverture figcaption { text-align: center; color: var(--discret); margin-top: 0.5rem; }
+/* Commandes sous le livre. */
+.commandes {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 2rem;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.commandes > * { pointer-events: auto; }
+
+.indice {
+    margin: 0;
+    font-size: 1rem;
+    letter-spacing: 0.04em;
+    color: var(--discret);
+}
+
+.bouton {
+    font: inherit;
+    font-size: 1rem;
+    letter-spacing: 0.04em;
+    color: var(--encre);
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    padding: 0.5rem 1.25rem;
+    cursor: pointer;
+}
+
+.bouton:hover { background: rgb(0 0 0 / 0.05); }
+.bouton:focus-visible { outline: 2px solid var(--encre); outline-offset: 3px; }
+[hidden] { display: none !important; }

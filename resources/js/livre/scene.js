@@ -35,16 +35,30 @@ export function creerScene(conteneur) {
     // Lumière d'ambiance : éclaire les faces à l'ombre sans les aplatir.
     scene.add(new THREE.HemisphereLight(0xfffaf2, 0xd9d2c8, 0.9));
 
+    // Cadrage : la caméra recule ou avance pour que l'objet (largeur × hauteur, en cm)
+    // occupe une part de l'écran (remplissage, entre 0 et 1).
+    const demiAngle = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    function distancePour(largeurObjet, hauteurObjet, remplissage) {
+        const enHauteur = hauteurObjet / remplissage / (2 * demiAngle);
+        const enLargeur = largeurObjet / remplissage / (2 * demiAngle * camera.aspect);
+        return Math.max(enHauteur, enLargeur);
+    }
+
+    let cadrage = () => 58;
+    function cadrer(fonction = cadrage) {
+        cadrage = fonction;
+        camera.position.z = cadrage(distancePour);
+    }
+
     function redimensionner() {
         const { clientWidth: largeur, clientHeight: hauteur } = conteneur;
         rendu.setSize(largeur, hauteur);
         camera.aspect = largeur / hauteur;
-        // Sur un écran étroit, on recule pour que le livre tienne en largeur.
-        camera.position.z = camera.aspect < 0.8 ? 58 / camera.aspect * 0.8 : 58;
         camera.updateProjectionMatrix();
+        cadrer();
     }
     redimensionner();
     window.addEventListener('resize', redimensionner);
 
-    return { rendu, scene, camera, principale };
+    return { rendu, scene, camera, principale, cadrer };
 }

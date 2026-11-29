@@ -18,6 +18,9 @@ class Livre
             'format_cm' => $config['format_cm'],
             'epaisseur_cm' => $config['epaisseur_cm'],
             'pages' => $config['pages'],
+            // Le livre s'ouvre sur la double page qui contient le début de l'extrait :
+            // la page de gauche est toujours paire (ex. 160 | 161).
+            'page_ouverture' => self::pageGauche($config['extraits'][0]['premiere_page']),
             'finition' => $config['couverture']['finition'],
             'papier' => $config['papier']['teintes'][$config['papier']['teinte']],
             'couverture' => [
@@ -34,6 +37,12 @@ class Livre
                     ->all(),
             ], $config['extraits']),
         ];
+    }
+
+    /** Numéro de la page de gauche (paire) de la double page qui contient $page. */
+    private static function pageGauche(int $page): int
+    {
+        return $page % 2 === 0 ? $page : $page - 1;
     }
 
     /** Adresse de l'image, ou null si elle n'a pas encore été préparée. */
