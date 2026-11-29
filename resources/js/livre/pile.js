@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LIGNES_TRANCHE } from './textures.js';
+import { creerMatierePapier } from './matiere-papier.js';
 
 // Une pile de pages (la moitié gauche ou droite du bloc).
 //
@@ -15,6 +16,17 @@ const COLONNES = 40; // découpage de la page dans sa largeur (pour la courbe)
 const OMBRE_RELIURE = 0.5; // force de l'ombre dans le pli (0 = aucune, 1 = noir)
 const LARGEUR_OMBRE = 9; // plus c'est grand, plus l'ombre reste serrée contre le pli
 
+// Luminosité de la page à la position s (0 = dos, 1 = tranche) : plus sombre dans le pli.
+export function ombreReliure(s) {
+    return 1 - OMBRE_RELIURE * Math.exp(-s * LARGEUR_OMBRE);
+}
+
+// Hauteur de la page du dessus par rapport au haut de la pile, à la position s :
+// elle plonge vers la reliure de `creux` cm.
+export function profilPage(s, creux) {
+    return -creux * Math.pow(1 - s, 3);
+}
+
 export function creerPile({ largeur, hauteur, epaisseur, papier, tranche, grain, feuillesParCm, retournee = false, deformer = null }) {
     const groupe = new THREE.Group();
     // La texture de tranche contient LIGNES_TRANCHE feuilles et se répète.
@@ -22,7 +34,7 @@ export function creerPile({ largeur, hauteur, epaisseur, papier, tranche, grain,
     let creux = 0;
 
     // Hauteur de la page du dessus à la position s (0 = dos, 1 = tranche).
-    const profil = (s) => epaisseur - creux * Math.pow(1 - s, 3);
+    const profil = (s) => epaisseur + profilPage(s, creux);
 
     // --- La page du dessus -------------------------------------------------
     const nbSommets = (COLONNES + 1) * 2;
@@ -40,7 +52,7 @@ export function creerPile({ largeur, hauteur, epaisseur, papier, tranche, grain,
             uvs[k * 2] = retournee ? 1 - s : s;
             uvs[k * 2 + 1] = retournee ? 1 - j : j;
             // Ombre de la reliure : plus sombre près du dos, très vite atténuée.
-            const ombre = 1 - OMBRE_RELIURE * Math.exp(-s * LARGEUR_OMBRE);
+            const ombre = ombreReliure(s);
             couleurs.set([ombre, ombre, ombre], k * 3);
         }
         if (i < COLONNES) {
@@ -54,14 +66,8 @@ export function creerPile({ largeur, hauteur, epaisseur, papier, tranche, grain,
     dessusGeo.setAttribute('color', new THREE.BufferAttribute(couleurs, 3));
     dessusGeo.setIndex(indices);
 
-    const matierePage = new THREE.MeshStandardMaterial({
-        color: papier,
-        roughness: 0.92,
-        vertexColors: true,
-        bumpMap: grain,
-        bumpScale: 0.25,
-    });
-    const dessus = new THREE.Mesh(dessusGeo, matierePage);
+    const papierPage = creerMatierePapier({ papier, grain, ombres: true });
+    const dessus = new THREE.Mesh(dessusGeo, papierPage.matiere);
     dessus.receiveShadow = true;
     groupe.add(dessus);
 
@@ -155,11 +161,9 @@ export function creerPile({ largeur, hauteur, epaisseur, papier, tranche, grain,
         // À appeler quand la déformation change.
         actualiser: mettreEnForme,
 
-        // Image de la page visible ; null = page neutre (papier sans texte).
-        definirPage(texture) {
-            matierePage.map = texture;
-            matierePage.color.set(texture ? '#ffffff' : papier);
-            matierePage.needsUpdate = true;
+        // Image de la page visible et de son verso (vu par transparence) ; null = page neutre.
+        definirPage(recto, verso) {
+            papierPage.definir(recto, verso);
         },
     };
 }

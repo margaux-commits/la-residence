@@ -8,7 +8,7 @@ export function creerScene(conteneur) {
     rendu.outputColorSpace = THREE.SRGBColorSpace;
     rendu.toneMapping = THREE.NeutralToneMapping;
     rendu.shadowMap.enabled = true;
-    rendu.shadowMap.type = THREE.PCFSoftShadowMap;
+    rendu.shadowMap.type = THREE.PCFShadowMap;
     conteneur.appendChild(rendu.domElement);
 
     const scene = new THREE.Scene();

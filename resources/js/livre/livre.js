@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { textureGrain, textureTranche, textureToile } from './textures.js';
 import { creerPile } from './pile.js';
+import { creerFeuille } from './feuille.js';
 
 // Construit le livre à partir de config/livre.php.
 // Unité : 1 = 1 cm. Livre fermé : le dos est à gauche (x = 0), la tranche à droite,
@@ -129,6 +130,7 @@ export function creerLivre(config, rendu) {
     // extérieur suit avec retard, comme une couverture souple.
     // `courbure` = 0 : tout droit. Positive ou négative selon le sens du mouvement.
     let courbure = 0;
+    let creuxActuel = 0; // creux actuel des pages vers la reliure (suivi pour la feuille qui tourne)
 
     // Courbe un point (x, z) du repère du pivot autour d'un cercle de rayon 1 / courbure.
     function plier(x, z) {
@@ -224,6 +226,7 @@ export function creerLivre(config, rendu) {
 
         // Les pages se creusent vers la reliure à mesure que le livre s'ouvre.
         const creux = CREUX_OUVERT * Math.sin(Math.min(1, progres) * Math.PI / 2);
+        creuxActuel = creux;
         pileDroite.definirCreux(creux);
         pileGauche.definirCreux(creux);
         if (aCourber) {
@@ -246,12 +249,64 @@ export function creerLivre(config, rendu) {
     }
     definirOuverture(0);
 
+    // --- Feuilletage -------------------------------------------------------
+    let pageGauche = config.page_ouverture; // page de gauche de la double page affichée
+
     // Affiche une double page (gauche paire, droite impaire).
+    // Chaque page reçoit aussi son verso, qu'on devine par transparence.
     function afficherDoublePage(gauche) {
-        pileGauche.definirPage(texturePage(gauche));
-        pileDroite.definirPage(texturePage(gauche + 1));
+        pageGauche = gauche;
+        pileGauche.definirPage(texturePage(gauche), texturePage(gauche - 1));
+        pileDroite.definirPage(texturePage(gauche + 1), texturePage(gauche + 2));
     }
     afficherDoublePage(config.page_ouverture);
+
+    // La feuille qui tourne, placée au dos, dans le repère de la moitié droite.
+    const feuille = creerFeuille({
+        largeur: largeur - RETRAIT_PAGES,
+        hauteur: hauteur - RETRAIT_PAGES * 2,
+        papier: config.papier,
+        grain,
+        angleOuvert: ANGLE_V,
+    });
+    feuille.groupe.position.z = zOuverture;
+    corps.add(feuille.groupe);
+
+    // Prépare le tour d'une feuille. sens : +1 = page suivante, -1 = page précédente.
+    // Pendant le tour, la page qui apparaît dessous est déjà affichée sur la pile.
+    function commencerTour(sens) {
+        const g = pageGauche;
+        if (sens > 0) {
+            feuille.definirPages(texturePage(g + 1), texturePage(g + 2));
+            pileDroite.definirPage(texturePage(g + 3), texturePage(g + 4));
+        } else {
+            feuille.definirPages(texturePage(g - 1), texturePage(g));
+            pileGauche.definirPage(texturePage(g - 2), texturePage(g - 3));
+        }
+        feuille.groupe.rotation.y = pivotDroit.rotation.y;
+        feuille.groupe.visible = true;
+        poserTour(sens > 0 ? 0 : 1, sens);
+    }
+
+    // progres : 0 = feuille à droite, 1 = feuille à gauche.
+    function poserTour(progres, sens) {
+        feuille.poser(progres, sens, creuxActuel);
+    }
+
+    function finirTour(sens) {
+        feuille.groupe.visible = false;
+        afficherDoublePage(pageGauche + 2 * sens);
+    }
+
+    // Charge à l'avance toutes les pages de l'extrait (pour que le feuilletage soit fluide).
+    function prechargerPages() {
+        Object.keys(imagesPages).forEach((n) => texturePage(Number(n)));
+    }
+
+    // Côté du livre ouvert sous un point (en coordonnées du monde) : 'gauche' ou 'droite'.
+    function cote(pointMonde) {
+        return corps.worldToLocal(pointMonde.clone()).x < 0 ? 'gauche' : 'droite';
+    }
 
     return {
         groupe: livre,
@@ -259,6 +314,11 @@ export function creerLivre(config, rendu) {
         pret: Promise.all(chargements),
         definirOuverture,
         afficherDoublePage,
-        texturePage,
+        commencerTour,
+        poserTour,
+        finirTour,
+        prechargerPages,
+        cote,
+        pageGauche: () => pageGauche,
     };
 }

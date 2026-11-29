@@ -6,7 +6,7 @@
     </main>
 
     <div class="commandes">
-        <p class="indice" data-indice hidden>Glisser pour tourner · Cliquer pour ouvrir</p>
+        <p class="indice" data-indice hidden aria-live="polite"></p>
         <button class="bouton" type="button" data-fermer hidden>Fermer le livre</button>
     </div>
 

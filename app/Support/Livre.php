@@ -21,6 +21,9 @@ class Livre
             // Le livre s'ouvre sur la double page qui contient le début de l'extrait :
             // la page de gauche est toujours paire (ex. 160 | 161).
             'page_ouverture' => self::pageGauche($config['extraits'][0]['premiere_page']),
+            // Dernière double page feuilletable : celle qui suit la fin de l'extrait
+            // (ex. 172 | 173, pages neutres), pour qu'on voie l'extrait se terminer.
+            'page_fin' => self::pageGauche($config['extraits'][0]['derniere_page']) + 2,
             'finition' => $config['couverture']['finition'],
             'papier' => $config['papier']['teintes'][$config['papier']['teinte']],
             'couverture' => [
